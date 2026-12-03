@@ -16442,6 +16442,12 @@
                   "always"
                 ]
               },
+              "send_ochons_through_level": {
+                "type": "integer",
+                "nullable": true,
+                "minimum": 1,
+                "description": "Limits on call handoff notifications to users on escalation levels up to and including this level. Levels are numbered from 1. When `null`, on call handoff notifications are sent for all levels. Defaults to `null`."
+              },
               "escalation_rules": {
                 "type": "array",
                 "items": {
@@ -16498,6 +16504,7 @@
               ],
               "num_loops": 2,
               "on_call_handoff_notifications": "if_has_services",
+              "send_ochons_through_level": 2,
               "teams": [
                 {
                   "id": "PQ9K7I8",
@@ -35847,6 +35854,7 @@
                           "type": "escalation_policy",
                           "summary": "Engineering Escalation Policy",
                           "on_call_handoff_notifications": "if_has_services",
+                          "send_ochons_through_level": null,
                           "self": "https://api.pagerduty.com/escalation_policies/PANZZEQ",
                           "html_url": "https://subdomain.pagerduty.com/escalation_policies/PANZZEQ",
                           "name": "Engineering Escalation Policy",
@@ -35979,6 +35987,7 @@
                       ],
                       "num_loops": 2,
                       "on_call_handoff_notifications": "if_has_services",
+                      "send_ochons_through_level": null,
                       "teams": [
                         {
                           "id": "PQ9K7I8",
@@ -36019,6 +36028,7 @@
                         "type": "escalation_policy",
                         "summary": "Engineering Escalation Policy",
                         "on_call_handoff_notifications": "if_has_services",
+                        "send_ochons_through_level": null,
                         "self": "https://api.pagerduty.com/escalation_policies/PT20YPA",
                         "html_url": "https://subdomain.pagerduty.com/escalation_policies/PT20YPA",
                         "name": "Engineering Escalation Policy",
@@ -36137,6 +36147,7 @@
                         "type": "escalation_policy",
                         "summary": "Another Escalation Policy",
                         "on_call_handoff_notifications": "if_has_services",
+                        "send_ochons_through_level": null,
                         "self": "https://api.pagerduty.com/escalation_policies/PT20YPA",
                         "html_url": "https://subdomain.pagerduty.com/escalation_policies/PT20YPA",
                         "name": "Another Escalation Policy",
@@ -36299,6 +36310,7 @@
                       ],
                       "num_loops": 2,
                       "on_call_handoff_notifications": "if_has_services",
+                      "send_ochons_through_level": null,
                       "teams": [
                         {
                           "id": "PQ9K7I8",
@@ -36339,6 +36351,7 @@
                         "type": "escalation_policy",
                         "summary": "Another Escalation Policy",
                         "on_call_handoff_notifications": "if_has_services",
+                        "send_ochons_through_level": null,
                         "self": "https://api.pagerduty.com/escalation_policies/PT20YPA",
                         "html_url": "https://subdomain.pagerduty.com/escalation_policies/PT20YPA",
                         "name": "Another Escalation Policy",

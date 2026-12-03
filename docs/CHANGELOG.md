@@ -2,6 +2,9 @@
 
 PagerDuty aims to have no breaking changes to its API. We do fix bugs and add new functionality continuously. This document serves as a reference for any bug fixes or additions to our API.
 
+### 2026-12-03
+- Added `send_ochons_through_level` to the escalation policy object returned by `GET /escalation_policies`, `POST /escalation_policies`, `GET /escalation_policies/{id}`, and `PUT /escalation_policies/{id}`. It limits on call handoff notifications to escalation levels up to and including the given level; `null` (the default) sends them for all levels
+
 ### 2026-11-17
 - *BREAKING* `targets` is now required on `POST /ip_allow_lists`. Each target is `{"type": "surface", "value": "web" | "mobile"}`; the array must be non-empty with no duplicates
 - Added `targets` to the IP allow list object returned by `GET /ip_allow_lists`, `POST /ip_allow_lists`, `GET /ip_allow_lists/{id}`, and `PUT /ip_allow_lists/{id}`
