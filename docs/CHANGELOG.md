@@ -2,6 +2,10 @@
 
 PagerDuty aims to have no breaking changes to its API. We do fix bugs and add new functionality continuously. This document serves as a reference for any bug fixes or additions to our API.
 
+- Added the optional `channel.id` to `POST /integration-slack/incidents/{incident_id}/dedicated_channel`. It sets an existing Slack channel as the incident's dedicated channel. It is used only when `channel.name` is not sent or is empty
+- Added the `channel_not_found`, `channel_archived`, `not_a_channel`, `already_dedicated_channel`, `is_notification_channel`, and `join_bot_to_channel_failed` 422 errors to `POST /integration-slack/incidents/{incident_id}/dedicated_channel`
+- Documented `is_private` on the channel returned by `GET` and `POST /integration-slack/incidents/{incident_id}/dedicated_channel`. It can be `null`
+
 ### 2026-12-03
 - Added `send_ochons_through_level` to the escalation policy object returned by `GET /escalation_policies`, `POST /escalation_policies`, `GET /escalation_policies/{id}`, and `PUT /escalation_policies/{id}`. It limits on call handoff notifications to escalation levels up to and including the given level; `null` (the default) sends them for all levels
 

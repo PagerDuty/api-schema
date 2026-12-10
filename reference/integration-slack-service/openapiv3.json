@@ -65,7 +65,7 @@
                   "type": "object",
                   "properties": {
                     "channel": {
-                      "$ref": "#/components/schemas/SlackChannel"
+                      "$ref": "#/components/schemas/SlackDedicatedChannel"
                     }
                   },
                   "required": [
@@ -81,7 +81,8 @@
                         "name": "dedicated",
                         "slack_team_id": "T0123456789",
                         "link": "https://slack.com/app_redirect?channel=C0123456789&team=T0123456789",
-                        "deep_link": "slack://channel?team=T0123456789&id=C0123456789"
+                        "deep_link": "slack://channel?team=T0123456789&id=C0123456789",
+                        "is_private": false
                       }
                     }
                   }
@@ -108,7 +109,7 @@
           "Slack Dedicated Channels"
         ],
         "summary": "Create a Slack Dedicated Channel",
-        "description": "Creates an incident's slack dedicated channel.\n\n> ### Important\n>\n>  Ensure you are using a User API Token or a User OAuth Token to make requests to this API. Also, check that your user has necessary\n>  permissions (Owner or Global Admin). See https://developer.pagerduty.com/docs/rest-api-v2/authentication/ for the\n>  details.\n",
+        "description": "Creates an incident's slack dedicated channel, or sets an existing Slack channel as the incident's dedicated channel.\n\nTo create a new channel, send `channel.name` and `channel.privacy`. To use an existing channel, send `channel.id` without `channel.name`.\nA non-empty `channel.name` always creates a new channel, even when `channel.id` is also sent. A `null` or empty `channel.name` counts as not sent.\n\nWith `channel.id`, `channel.privacy` is ignored and the channel's name and privacy are read from Slack.\nA private channel must have the PagerDuty app invited to it first. Otherwise Slack reports it as not found.\nThe `thread_for_incidents` setting applies only to channels this request creates, so it is ignored with `channel.id`.\n\n> ### Important\n>\n>  Ensure you are using a User API Token or a User OAuth Token to make requests to this API. Also, check that your user has necessary\n>  permissions (Owner or Global Admin). See https://developer.pagerduty.com/docs/rest-api-v2/authentication/ for the\n>  details.\n",
         "operationId": "createDedicatedChannel",
         "parameters": [
           {
@@ -131,11 +132,20 @@
               },
               "examples": {
                 "Request": {
-                  "summary": "Request Example",
+                  "summary": "Create a new channel",
                   "value": {
                     "channel": {
                       "name": "dedicated",
                       "privacy": "public",
+                      "slack_team_id": "T0123456789"
+                    }
+                  }
+                },
+                "ExistingChannel": {
+                  "summary": "Use an existing channel",
+                  "value": {
+                    "channel": {
+                      "id": "C0123456789",
                       "slack_team_id": "T0123456789"
                     }
                   }
@@ -161,7 +171,7 @@
                   "type": "object",
                   "properties": {
                     "channel": {
-                      "$ref": "#/components/schemas/SlackChannel"
+                      "$ref": "#/components/schemas/SlackDedicatedChannel"
                     },
                     "warnings": {
                       "type": "array",
@@ -184,7 +194,8 @@
                         "name": "dedicated",
                         "slack_team_id": "T0123456789",
                         "link": "https://slack.com/app_redirect?channel=C0123456789&team=T0123456789",
-                        "deep_link": "slack://channel?team=T0123456789&id=C0123456789"
+                        "deep_link": "slack://channel?team=T0123456789&id=C0123456789",
+                        "is_private": false
                       }
                     }
                   }
@@ -205,7 +216,72 @@
             "$ref": "#/components/responses/NotFound"
           },
           "422": {
-            "$ref": "#/components/responses/UnprocessableEntity"
+            "description": "The request could not be performed successfully, because some validations failed.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "already_has_channel": {
+                    "summary": "The incident already has a dedicated channel",
+                    "value": {
+                      "error": {
+                        "message": "The incident already has a dedicated channel."
+                      }
+                    }
+                  },
+                  "channel_not_found": {
+                    "summary": "The channel `id` is unknown, or is private without the PagerDuty app",
+                    "value": {
+                      "error": {
+                        "message": "Slack channel not found. To use a private channel, invite the PagerDuty app to it first."
+                      }
+                    }
+                  },
+                  "channel_archived": {
+                    "summary": "The channel `id` is an archived channel",
+                    "value": {
+                      "error": {
+                        "message": "The Slack channel is archived. Unarchive it or choose another channel."
+                      }
+                    }
+                  },
+                  "not_a_channel": {
+                    "summary": "The `id` is a direct message or group DM",
+                    "value": {
+                      "error": {
+                        "message": "Direct messages and group DMs cannot be used as a dedicated channel."
+                      }
+                    }
+                  },
+                  "already_dedicated_channel": {
+                    "summary": "The channel is already another incident's dedicated channel",
+                    "value": {
+                      "error": {
+                        "message": "The Slack channel is already the dedicated channel of another incident."
+                      }
+                    }
+                  },
+                  "is_notification_channel": {
+                    "summary": "The channel is connected as a notification channel",
+                    "value": {
+                      "error": {
+                        "message": "The Slack channel is connected as a notification channel and cannot be a dedicated channel."
+                      }
+                    }
+                  },
+                  "join_bot_to_channel_failed": {
+                    "summary": "The PagerDuty app could not join the public channel",
+                    "value": {
+                      "error": {
+                        "message": "The PagerDuty app could not join the Slack channel. Please try again."
+                      }
+                    }
+                  }
+                }
+              }
+            }
           },
           "500": {
             "$ref": "#/components/responses/InternalServerError"
@@ -1343,18 +1419,44 @@
           }
         }
       },
+      "SlackDedicatedChannel": {
+        "title": "Slack Dedicated Channel",
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/SlackChannel"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "is_private": {
+                "type": "boolean",
+                "nullable": true,
+                "description": "Slack channel privacy. `null` only when the request sent a channel `id` and the incident already had a dedicated channel, so its privacy was not read from Slack.\n"
+              }
+            }
+          }
+        ]
+      },
       "CreateDedicatedChannelPayload": {
         "title": "Create Dedicated Channel Payload",
         "type": "object",
+        "description": "Send `name` and `privacy` to create a new channel, or `id` without `name` to use an existing channel.\n",
         "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID of an existing Slack channel to use as the incident's dedicated channel. Used only when `name` is not sent or is empty.\n",
+            "example": "C0123456789"
+          },
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "Name of the channel to create. Required when `id` is not sent."
           },
           "slack_team_id": {
             "type": "string"
           },
           "privacy": {
             "type": "string",
+            "description": "Privacy of the channel to create. Required when `id` is not sent. Ignored with `id`.",
             "enum": [
               "private",
               "public"
