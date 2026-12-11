@@ -2352,6 +2352,27 @@
           "maximum": 100
         }
       },
+      "incident_review_markers_limit": {
+        "name": "limit",
+        "in": "query",
+        "required": false,
+        "description": "The number of markers per page.",
+        "schema": {
+          "type": "integer",
+          "default": 10,
+          "minimum": 1,
+          "maximum": 25
+        }
+      },
+      "incident_review_marker_id": {
+        "name": "marker_id",
+        "in": "path",
+        "description": "The ID of the marker.",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
       "incident_reviews_created_since": {
         "name": "created_since",
         "in": "query",
@@ -15768,7 +15789,7 @@
       },
       "IncidentReviewMarker": {
         "type": "object",
-        "description": "A marker highlights a point of interest on a Post-Incident Review timeline, along with the notes captured as supporting evidence for it.",
+        "description": "A key moment in a Post-Incident Review's Incident Narrative, with the events and attachments that support it.",
         "properties": {
           "id": {
             "type": "string",
@@ -15790,14 +15811,51 @@
           "title": {
             "type": "string",
             "description": "The title of the marker.",
-            "example": "Customer-reported timeline update"
+            "example": "Customer-reported impact update"
+          },
+          "summary": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true,
+            "description": "A summary of the marker, or `null` if there is none.",
+            "example": "Impact began when the error-budget burn rate reached four times its target."
+          },
+          "start_time": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true,
+            "description": "When the moment began, or `null` if not set.",
+            "example": "2026-09-01T19:51:00Z"
+          },
+          "end_time": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true,
+            "description": "When the moment ended, or `null` if not set.",
+            "example": "2026-09-01T20:04:00Z"
+          },
+          "ai_generated": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether AI created the marker.",
+            "example": false
           },
           "events": {
             "type": "array",
             "readOnly": true,
-            "description": "The note events attached to this marker.",
+            "description": "The events the marker cites, oldest first.",
             "items": {
               "$ref": "#/components/schemas/IncidentReviewMarkerEvent"
+            }
+          },
+          "attachments": {
+            "type": "array",
+            "readOnly": true,
+            "description": "The files the marker cites. They can't be downloaded through this API.",
+            "items": {
+              "$ref": "#/components/schemas/IncidentReviewMarkerAttachment"
             }
           },
           "created_at": {
@@ -15806,29 +15864,119 @@
             "readOnly": true,
             "description": "The time the marker was created.",
             "example": "2026-09-01T20:00:00Z"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "description": "When the marker was last updated.",
+            "example": "2026-09-01T20:00:00Z"
           }
         }
       },
-      "IncidentReviewMarkerEvent": {
+      "IncidentReviewMarkerAttachment": {
         "type": "object",
-        "description": "A free-text note attached to a Post-Incident Review marker. Each note supplied when creating a marker is stored as its own event on the Post-Incident Review timeline.",
+        "description": "A file a marker cites. The file itself can't be downloaded through this API.",
         "properties": {
           "id": {
             "type": "string",
             "readOnly": true,
-            "description": "The unique identifier of the event.",
+            "description": "The attachment's ID. This matches the Incident's attachment ID when there is one.",
             "example": "AGOBAMKTT5Z3RO7CR7T2ZGSMJA"
           },
-          "body": {
+          "file_name": {
             "type": "string",
-            "description": "The content of the note.",
-            "example": "Customer confirmed impact started at 10:42 UTC"
+            "readOnly": true,
+            "nullable": true,
+            "description": "The file name, or `null` if the file is only on the Incident. Get it from the Incident's attachments instead.",
+            "example": "screenshot.png"
+          },
+          "content_type": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true,
+            "description": "The file's MIME type, or `null` if the file is only on the Incident.",
+            "example": "image/png"
           },
           "created_at": {
             "type": "string",
             "format": "date-time",
             "readOnly": true,
-            "description": "The time the event was created.",
+            "description": "When the file was uploaded.",
+            "example": "2026-09-01T20:05:00Z"
+          }
+        }
+      },
+      "IncidentReviewMarkerEvent": {
+        "type": "object",
+        "description": "Evidence a marker cites, such as a Slack message, a PagerDuty log entry or a note.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "readOnly": true,
+            "description": "The event's ID. It doesn't change between requests.",
+            "example": "AGOBAMKTT5Z3RO7CR7T2ZGSMJA"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "description": "When the event happened.",
+            "example": "2026-09-01T19:51:25Z"
+          },
+          "source": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Where the event came from. `other` is for sources added later.",
+            "enum": [
+              "pagerduty",
+              "slack",
+              "microsoft_teams",
+              "note",
+              "transcript",
+              "other"
+            ],
+            "example": "note"
+          },
+          "subtype": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true,
+            "description": "The PagerDuty log entry type, such as `trigger_log_entry`. Unrecognized types are `generic_log_entry`. `null` for other sources.",
+            "example": "trigger_log_entry"
+          },
+          "body": {
+            "type": "string",
+            "readOnly": true,
+            "description": "The event's text as written at its source. Slack messages use Slack's markup, such as `<@U024BE7LH>` for a mention.",
+            "example": "Customer confirmed impact started at 10:42 UTC"
+          },
+          "link": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true,
+            "description": "A link to the event at its source, such as a PagerDuty log entry. Usually `null` for Slack and Microsoft Teams messages.",
+            "example": "https://example.pagerduty.com/incidents/P1234ABC/log_entries/R2ABC345"
+          },
+          "user_id": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true,
+            "description": "The ID of the person or bot who created the event, as used by its source. This is a PagerDuty User ID for notes and a Slack or Microsoft Teams ID for messages. `null` if unknown.",
+            "example": "PUSER123"
+          },
+          "user_name": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true,
+            "description": "The display name of the person or bot who created the event. `null` if unknown.",
+            "example": "Jane Doe"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "description": "When the event was added to the Post-Incident Review. A Slack or Microsoft Teams message can show a different time on each marker that cites it.",
             "example": "2026-09-01T20:00:00Z"
           }
         }
@@ -47968,15 +48116,148 @@
       }
     },
     "/incidents/{id}/review/markers": {
-      "description": "Add markers to a Post-Incident Review timeline.",
+      "description": "List and add markers on a Post-Incident Review.",
+      "get": {
+        "x-pd-requires-scope": "incident_reviews.read",
+        "tags": [
+          "Post-Incident Reviews"
+        ],
+        "operationId": "listIncidentReviewMarkers",
+        "description": "List the markers in the Incident Narrative of the Post-Incident Review for the specified Incident, ordered by `start_time`. Markers without one come last. Each marker includes the events and attachments it cites.\n\nIf a Slack channel or Microsoft Teams chat is removed from the Post-Incident Review, markers no longer return its messages.\n\nReturns an empty list when there are no markers, and `404` when the Incident has no Post-Incident Review or the caller can't see it.\n\nThis endpoint uses cursor pagination. Omit `cursor` for the first page, then pass the `next_cursor` from the previous response until it is `null`.\n\nScoped OAuth requires: `incident_reviews.read`\n",
+        "summary": "List markers for a Post-Incident Review",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/header_Accept"
+          },
+          {
+            "$ref": "#/components/parameters/header_Content-Type"
+          },
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/incident_review_markers_limit"
+          },
+          {
+            "$ref": "#/components/parameters/cursor_cursor"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of markers.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "markers": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/IncidentReviewMarker"
+                      }
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "description": "The number of results per page requested."
+                    },
+                    "more": {
+                      "type": "boolean",
+                      "description": "Whether more markers exist after this page."
+                    },
+                    "next_cursor": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "The cursor to pass as `cursor` to fetch the next page, or `null` on the last page."
+                    }
+                  },
+                  "required": [
+                    "markers"
+                  ]
+                },
+                "examples": {
+                  "response": {
+                    "summary": "Response Example",
+                    "value": {
+                      "markers": [
+                        {
+                          "id": "AGRD5LLKJV3MJO7ASTIZ6UUUMA",
+                          "incident_review_id": "AGPUPRHR7F2TLF34H6ZDDEVCHM",
+                          "type": "Detection",
+                          "title": "Elevated error-budget burn and edge 5xxs detected",
+                          "summary": "The error-budget burn rate was first reported at 19:51 UTC, followed by elevated edge 5xx responses.",
+                          "start_time": "2026-09-01T19:51:25Z",
+                          "end_time": "2026-09-01T20:04:06Z",
+                          "ai_generated": true,
+                          "events": [
+                            {
+                              "id": "WIJEKG6UKUZSDIJ4BUQHEVU62U",
+                              "timestamp": "2026-09-01T19:51:25.311920Z",
+                              "source": "slack",
+                              "subtype": null,
+                              "body": "error budget burn rate is 4x",
+                              "link": null,
+                              "user_id": "U024BE7LH",
+                              "user_name": "Casey Petrov",
+                              "created_at": "2026-09-02T09:00:00Z"
+                            },
+                            {
+                              "id": "AGRD5LLKJV3MJO7ASTIZ6UUUMB",
+                              "timestamp": "2026-09-01T20:04:05Z",
+                              "source": "pagerduty",
+                              "subtype": "trigger_log_entry",
+                              "body": "Triggered: edge 5xx rate high",
+                              "link": "https://example.pagerduty.com/incidents/P1234ABC/log_entries/R2ABC345",
+                              "user_id": null,
+                              "user_name": null,
+                              "created_at": "2026-09-02T09:00:00Z"
+                            }
+                          ],
+                          "attachments": [
+                            {
+                              "id": "AGRD5LLKJV3MJO7ASTIZ6UUUMC",
+                              "file_name": "error-budget.png",
+                              "content_type": "image/png",
+                              "created_at": "2026-09-02T09:05:00Z"
+                            }
+                          ],
+                          "created_at": "2026-09-02T09:00:00Z",
+                          "updated_at": "2026-09-02T09:10:00Z"
+                        }
+                      ],
+                      "limit": 10,
+                      "more": true,
+                      "next_cursor": "eyJzdCI6MTc3NjcyMDc2NS4wMDAwMDAwMDAsImlkIjoiQUdSRDVMTEtPWlpUWk1OMlBYUklJUUM1QkEifQ"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ArgumentError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      },
       "post": {
         "x-pd-requires-scope": "incident_reviews.write",
         "tags": [
           "Post-Incident Reviews"
         ],
         "operationId": "createIncidentReviewMarker",
-        "description": "Add a marker to the timeline of the Post-Incident Review for the specified Incident.\n\nA marker highlights a point of interest on the timeline. Each entry in `notes` is added as its own event attached to the new marker.\n\nReturns `404` when the Incident has no Post-Incident Review, or if the caller cannot see it, and `409` when the Post-Incident Review is `completed` and must be reopened first.\n\n`409` is also returned if the Post-Incident Review is locked, or if it uses a format this version of the API cannot edit.\n\nScoped OAuth requires: `incident_reviews.write`\n",
-        "summary": "Add a marker to a Post-Incident Review timeline",
+        "description": "Add a marker to the Incident Narrative of the Post-Incident Review for the specified Incident. A marker highlights a key moment, such as when impact began. Each entry in `notes` becomes its own event on the marker.\n\nReturns `404` when the Incident has no Post-Incident Review, or if the caller cannot see it, and `409` when the Post-Incident Review is `completed` and must be reopened first.\n\n`409` is also returned if the Post-Incident Review is locked, or if it uses a format this version of the API cannot edit.\n\nScoped OAuth requires: `incident_reviews.write`\n",
+        "summary": "Add a marker to a Post-Incident Review",
         "parameters": [
           {
             "$ref": "#/components/parameters/header_Accept"
@@ -48022,7 +48303,7 @@
                 "request": {
                   "summary": "Request Example",
                   "value": {
-                    "title": "Customer-reported timeline update",
+                    "title": "Customer-reported impact update",
                     "type": "Key Moment",
                     "notes": [
                       "Customer confirmed impact started at 10:42 UTC"
@@ -48058,15 +48339,27 @@
                         "id": "AGOBAMKTT5Z3RO7CR7T2ZGSMJA",
                         "incident_review_id": "AGOBAMKTT5Z3RO7CR7T2ZGSMJA",
                         "type": "Key Moment",
-                        "title": "Customer-reported timeline update",
+                        "title": "Customer-reported impact update",
+                        "summary": null,
+                        "start_time": null,
+                        "end_time": null,
+                        "ai_generated": false,
                         "events": [
                           {
                             "id": "AGOBAMKTT5Z3RO7CR7T2ZGSMJB",
+                            "timestamp": "2026-09-01T20:00:00Z",
+                            "source": "note",
+                            "subtype": null,
                             "body": "Customer confirmed impact started at 10:42 UTC",
+                            "link": null,
+                            "user_id": "PUSER123",
+                            "user_name": null,
                             "created_at": "2026-09-01T20:00:00Z"
                           }
                         ],
-                        "created_at": "2026-09-01T20:00:00Z"
+                        "attachments": [],
+                        "created_at": "2026-09-01T20:00:00Z",
+                        "updated_at": "2026-09-01T20:00:00Z"
                       }
                     }
                   }
@@ -48088,6 +48381,118 @@
           },
           "409": {
             "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/incidents/{id}/review/markers/{marker_id}": {
+      "description": "Get a marker on a Post-Incident Review.",
+      "get": {
+        "x-pd-requires-scope": "incident_reviews.read",
+        "tags": [
+          "Post-Incident Reviews"
+        ],
+        "operationId": "getIncidentReviewMarker",
+        "description": "Get a marker in the Incident Narrative of the Post-Incident Review for the specified Incident. If a Slack channel or Microsoft Teams chat is removed from the Post-Incident Review, markers no longer return its messages.\n\nReturns `404` when the Incident has no Post-Incident Review, the marker isn't on it, or the caller can't see it.\n\nScoped OAuth requires: `incident_reviews.read`\n",
+        "summary": "Get a marker",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/header_Accept"
+          },
+          {
+            "$ref": "#/components/parameters/header_Content-Type"
+          },
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/incident_review_marker_id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The marker.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "marker": {
+                      "$ref": "#/components/schemas/IncidentReviewMarker"
+                    }
+                  },
+                  "required": [
+                    "marker"
+                  ]
+                },
+                "examples": {
+                  "response": {
+                    "summary": "Response Example",
+                    "value": {
+                      "marker": {
+                        "id": "AGRD5LLKJV3MJO7ASTIZ6UUUMA",
+                        "incident_review_id": "AGPUPRHR7F2TLF34H6ZDDEVCHM",
+                        "type": "Detection",
+                        "title": "Elevated error-budget burn and edge 5xxs detected",
+                        "summary": "The error-budget burn rate was first reported at 19:51 UTC, followed by elevated edge 5xx responses.",
+                        "start_time": "2026-09-01T19:51:25Z",
+                        "end_time": "2026-09-01T20:04:06Z",
+                        "ai_generated": true,
+                        "events": [
+                          {
+                            "id": "WIJEKG6UKUZSDIJ4BUQHEVU62U",
+                            "timestamp": "2026-09-01T19:51:25.311920Z",
+                            "source": "slack",
+                            "subtype": null,
+                            "body": "error budget burn rate is 4x",
+                            "link": null,
+                            "user_id": "U024BE7LH",
+                            "user_name": "Casey Petrov",
+                            "created_at": "2026-09-02T09:00:00Z"
+                          },
+                          {
+                            "id": "AGRD5LLKJV3MJO7ASTIZ6UUUMB",
+                            "timestamp": "2026-09-01T20:04:05Z",
+                            "source": "pagerduty",
+                            "subtype": "trigger_log_entry",
+                            "body": "Triggered: edge 5xx rate high",
+                            "link": "https://example.pagerduty.com/incidents/P1234ABC/log_entries/R2ABC345",
+                            "user_id": null,
+                            "user_name": null,
+                            "created_at": "2026-09-02T09:00:00Z"
+                          }
+                        ],
+                        "attachments": [
+                          {
+                            "id": "AGRD5LLKJV3MJO7ASTIZ6UUUMC",
+                            "file_name": "error-budget.png",
+                            "content_type": "image/png",
+                            "created_at": "2026-09-02T09:05:00Z"
+                          }
+                        ],
+                        "created_at": "2026-09-02T09:00:00Z",
+                        "updated_at": "2026-09-02T09:10:00Z"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ArgumentError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
