@@ -45,10 +45,6 @@
       "description": "Automation Actions invoke jobs that are staged in Runbook Automation or Process Automation.\n"
     },
     {
-      "name": "Paused Incident Reports",
-      "description": "Provides paused Incident reporting data on services and accounts that have paused Alerts.\n"
-    },
-    {
       "name": "Business Services",
       "description": "Business services model capabilities that span multiple technical services and that may be owned by several different teams.\n"
     },
@@ -85,16 +81,8 @@
       "description": "Extensions are representations of Extension Schema objects that are attached to Services.\n"
     },
     {
-      "name": "Incidents",
-      "description": "An incident represents a problem or an issue that needs to be addressed and resolved. Incidents trigger on a service, which prompts notifications to go out to on-call responders per the service's escalation policy.\n"
-    },
-    {
       "name": "Incident Custom Fields",
       "description": "Custom fields allow you to enrich PagerDuty incidents with critical and helpful metadata throughout the incident lifecycle.\n"
-    },
-    {
-      "name": "Post-Incident Reviews",
-      "description": "A Post-Incident Review is a structured, post-resolution record of what happened during an Incident: what the impact was, how it was handled, and what should change as a result. Each Incident has at most one Post-Incident Review, and its sections are determined by the template the Post-Incident Review follows.\n"
     },
     {
       "name": "Incident Types",
@@ -103,6 +91,10 @@
     {
       "name": "Incident Workflows",
       "description": "An Incident Workflow is a sequence of configurable Steps and associated Triggers that can execute automated Actions for a given Incident.\n"
+    },
+    {
+      "name": "Incidents",
+      "description": "An incident represents a problem or an issue that needs to be addressed and resolved. Incidents trigger on a service, which prompts notifications to go out to on-call responders per the service's escalation policy.\n"
     },
     {
       "name": "IP Allow Lists",
@@ -133,6 +125,14 @@
       "description": "An on-call represents a contiguous unit of time for which a User will be on call for a given Escalation Policy and Escalation Rules\n"
     },
     {
+      "name": "Paused Incident Reports",
+      "description": "Provides paused Incident reporting data on services and accounts that have paused Alerts.\n"
+    },
+    {
+      "name": "Post-Incident Reviews",
+      "description": "A Post-Incident Review is a structured, post-resolution record of what happened during an Incident: what the impact was, how it was handled, and what should change as a result. Each Incident has at most one Post-Incident Review, and its sections are determined by the template the Post-Incident Review follows.\n"
+    },
+    {
       "name": "Priorities",
       "description": "A priority is a label representing the importance and impact of an incident. This feature is only available on Standard and Enterprise plans.\n"
     },
@@ -153,6 +153,10 @@
       "description": "Shift-Based Schedules API. Creates and manages on-call schedules using a rotation and event model.\n\n\n<!-- theme: info -->\n\n> **Important note:** Shift-based schedules use the V3 API and are not compatible with V2 automations. **To create automations for Shift-Based Schedules, you need to:**\n>\n> 1. **Update your automations** to use the V3 API for all new shift-based schedules\n> 2. **Keep the V2 endpoint** for your existing schedules\n>\n> An upgrade tool for existing schedules is coming soon; your legacy schedules will keep working in the meantime. [Learn more](https://support.pagerduty.com/main/docs/shift-based-schedules-api-upgrade-examples).\n"
     },
     {
+      "name": "Service Custom Fields",
+      "description": "Custom fields allow you to enrich PagerDuty services with critical and helpful metadata throughout the Service lifecycle.\n"
+    },
+    {
       "name": "Service Dependencies",
       "description": "Services are categorized into technical and business services. Dependencies can be created via any combination of these services.\n"
     },
@@ -161,16 +165,8 @@
       "description": "A Service may represent an application, component, or team you wish to open incidents against.\n"
     },
     {
-      "name": "Service Custom Fields",
-      "description": "Custom fields allow you to enrich PagerDuty services with critical and helpful metadata throughout the Service lifecycle.\n"
-    },
-    {
       "name": "SRE Agent",
       "description": "The SRE Agent uses AI to help manage and resolve incidents. Memories are knowledge learned by the SRE Agent from past incidents and conversations.\n"
-    },
-    {
-      "name": "Webhooks",
-      "description": "A webhook is a way to receive events that occur on the PagerDuty platform via an HTTP POST request.\nV3 webhooks are set up by creating a webhook subscription.\n"
     },
     {
       "name": "Standards",
@@ -203,6 +199,10 @@
     {
       "name": "Vendors",
       "description": "A PagerDuty Vendor represents a specific type of integration. AWS Cloudwatch, Splunk, Datadog are all examples of vendors\n"
+    },
+    {
+      "name": "Webhooks",
+      "description": "A webhook is a way to receive events that occur on the PagerDuty platform via an HTTP POST request.\nV3 webhooks are set up by creating a webhook subscription.\n"
     },
     {
       "name": "Workflow Integrations",
@@ -15649,8 +15649,8 @@
           "content": {
             "type": "string",
             "nullable": true,
-            "description": "The section's content, as [Tiptap](https://tiptap.dev/) editor JSON. `null` or empty for a section that has not been written or generated yet.\n",
-            "example": "{\"type\":\"doc\",\"content\":[]}"
+            "description": "The section's content, as markdown. `null` or empty for a section that has not been written or generated yet.\n\nIn the response to a create or update, also `null` when the content could not be converted to markdown. Conversion stops at the first section that fails, so that section and every section after it are `null`. The response then carries a `CONTENT_CONVERSION_UNAVAILABLE` warning; get the Post-Incident Review to read the content.\n",
+            "example": "Checkout requests **failed** for 12 minutes while the primary database was out of connections.\n\n1. Raised the connection pool limit\n2. Added an alert on pool saturation\n\n"
           },
           "priority": {
             "type": "integer",
@@ -15830,6 +15830,24 @@
             "readOnly": true,
             "description": "The time the event was created.",
             "example": "2026-09-01T20:00:00Z"
+          }
+        }
+      },
+      "IncidentReviewWarning": {
+        "type": "object",
+        "description": "Something to know about a request that succeeded: the change was saved, but part of the response is unavailable.",
+        "properties": {
+          "code": {
+            "type": "string",
+            "readOnly": true,
+            "description": "What is unavailable, as a stable code. `CONTENT_CONVERSION_UNAVAILABLE` means section content could not be converted to markdown, so that section's `content` and the `content` of every section after it are `null`.",
+            "example": "CONTENT_CONVERSION_UNAVAILABLE"
+          },
+          "message": {
+            "type": "string",
+            "readOnly": true,
+            "description": "A human-readable explanation.",
+            "example": "The request succeeded, but part of the response is unavailable. Get the incident review to read it."
           }
         }
       },
@@ -47540,7 +47558,7 @@
                         "sections": [
                           {
                             "title": "Summary",
-                            "content": "{\"type\":\"doc\",\"content\":[]}",
+                            "content": "The *primary* `database` ran out of connections for **12 minutes**, and checkout requests [failed](https://status.example.com) until the pool was raised.",
                             "priority": 0,
                             "required": true,
                             "completed_at": null
@@ -47645,6 +47663,13 @@
                   "properties": {
                     "incident_review": {
                       "$ref": "#/components/schemas/IncidentReview"
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "description": "Present only when the request succeeded but part of the response is unavailable, such as section content that could not be converted to markdown. Get the Post-Incident Review to read it.",
+                      "items": {
+                        "$ref": "#/components/schemas/IncidentReviewWarning"
+                      }
                     }
                   },
                   "required": [
@@ -47765,6 +47790,13 @@
                   "properties": {
                     "incident_review": {
                       "$ref": "#/components/schemas/IncidentReview"
+                    },
+                    "warnings": {
+                      "type": "array",
+                      "description": "Present only when the request succeeded but part of the response is unavailable, such as section content that could not be converted to markdown. Get the Post-Incident Review to read it.",
+                      "items": {
+                        "$ref": "#/components/schemas/IncidentReviewWarning"
+                      }
                     }
                   },
                   "required": [
@@ -47783,7 +47815,7 @@
                         "sections": [
                           {
                             "title": "Summary",
-                            "content": "{\"type\":\"doc\",\"content\":[]}",
+                            "content": "The *primary* `database` ran out of connections for **12 minutes**, and checkout requests [failed](https://status.example.com) until the pool was raised.",
                             "priority": 0,
                             "required": true,
                             "completed_at": "2026-09-02T14:30:00Z"
