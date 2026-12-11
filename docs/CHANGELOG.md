@@ -5,6 +5,8 @@ PagerDuty aims to have no breaking changes to its API. We do fix bugs and add ne
 ### 2026-12-11
 - *BREAKING* Post-Incident Review section `content` is now markdown instead of Tiptap editor JSON, on `GET`, `POST`, and `PUT /incidents/{id}/review`
 - Added the optional `warnings` array to the responses of `POST` and `PUT /incidents/{id}/review`. A `CONTENT_CONVERSION_UNAVAILABLE` warning means the change was saved but section content could not be converted to markdown, so that section's `content` and every later section's `content` are `null`; get the Post-Incident Review to read it
+- Added `GET /incidents/{id}/review/markers` and `GET /incidents/{id}/review/markers/{marker_id}` to read a Post-Incident Review's markers and the events and attachments they cite
+- Added `summary`, `start_time`, `end_time`, `ai_generated`, `attachments`, and `updated_at` to the marker returned by `POST /incidents/{id}/review/markers`. Added `timestamp`, `source`, `subtype`, `link`, `user_id`, and `user_name` to its events
 
 ### 2026-12-10
 - Added the optional `channel.id` to `POST /integration-slack/incidents/{incident_id}/dedicated_channel`. It sets an existing Slack channel as the incident's dedicated channel. It is used only when `channel.name` is not sent or is empty
