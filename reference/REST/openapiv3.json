@@ -2373,6 +2373,15 @@
           "type": "string"
         }
       },
+      "incident_review_ai_draft_id": {
+        "name": "draft_id",
+        "in": "path",
+        "description": "The ID of the AI draft.",
+        "required": true,
+        "schema": {
+          "type": "string"
+        }
+      },
       "incident_reviews_created_since": {
         "name": "created_since",
         "in": "query",
@@ -6317,7 +6326,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/responses/Conflict/content/application~1json/schema"
+              "$ref": "#/components/schemas/Error"
             }
           }
         }
@@ -6327,37 +6336,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "description": "Generic error response from the PagerDuty API",
-              "type": "object",
-              "properties": {
-                "error": {
-                  "type": "object",
-                  "properties": {
-                    "code": {
-                      "type": "integer",
-                      "readOnly": true
-                    },
-                    "message": {
-                      "type": "string",
-                      "readOnly": true,
-                      "description": "Error message string"
-                    },
-                    "errors": {
-                      "type": "array",
-                      "readOnly": true,
-                      "items": {
-                        "type": "string",
-                        "readOnly": true,
-                        "description": "Human-readable error details"
-                      }
-                    }
-                  },
-                  "example": {
-                    "message": "Not Found",
-                    "code": 2100
-                  }
-                }
-              }
+              "$ref": "#/components/schemas/Error"
             }
           }
         }
@@ -6367,7 +6346,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/responses/Conflict/content/application~1json/schema"
+              "$ref": "#/components/schemas/Error"
             }
           }
         }
@@ -6377,7 +6356,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/responses/Conflict/content/application~1json/schema"
+              "$ref": "#/components/schemas/Error"
             }
           }
         }
@@ -6387,7 +6366,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/responses/Conflict/content/application~1json/schema"
+              "$ref": "#/components/schemas/Error"
             }
           }
         }
@@ -6397,7 +6376,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/responses/Conflict/content/application~1json/schema"
+              "$ref": "#/components/schemas/Error"
             }
           }
         }
@@ -6407,7 +6386,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/responses/Conflict/content/application~1json/schema"
+              "$ref": "#/components/schemas/Error"
             }
           }
         }
@@ -6417,7 +6396,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/responses/Conflict/content/application~1json/schema"
+              "$ref": "#/components/schemas/Error"
             }
           }
         }
@@ -6427,7 +6406,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/responses/Conflict/content/application~1json/schema"
+              "$ref": "#/components/schemas/Error"
             }
           }
         }
@@ -6437,7 +6416,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/responses/Conflict/content/application~1json/schema"
+              "$ref": "#/components/schemas/Error"
             }
           }
         }
@@ -6447,7 +6426,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/responses/Conflict/content/application~1json/schema"
+              "$ref": "#/components/schemas/Error"
             }
           }
         }
@@ -9017,6 +8996,39 @@
       }
     },
     "schemas": {
+      "Error": {
+        "description": "Generic error response from the PagerDuty API",
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "integer",
+                "readOnly": true
+              },
+              "message": {
+                "type": "string",
+                "readOnly": true,
+                "description": "Error message string"
+              },
+              "errors": {
+                "type": "array",
+                "readOnly": true,
+                "items": {
+                  "type": "string",
+                  "readOnly": true,
+                  "description": "Human-readable error details"
+                }
+              }
+            },
+            "example": {
+              "message": "Not Found",
+              "code": 2100
+            }
+          }
+        }
+      },
       "ServiceNowIntegration": {
         "type": "object",
         "properties": {
@@ -15786,6 +15798,33 @@
             "example": "2026-09-02T14:30:00Z"
           }
         }
+      },
+      "IncidentReviewAiDraft": {
+        "type": "object",
+        "description": "An AI draft of a Post-Incident Review.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "readOnly": true,
+            "description": "The draft's ID.",
+            "example": "AGRD5LLKJV3MJO7ASTIZ6UUUMD"
+          },
+          "status": {
+            "type": "string",
+            "readOnly": true,
+            "enum": [
+              "generating",
+              "completed",
+              "failed"
+            ],
+            "description": "`generating` while the draft runs. `completed` once it has finished, even if some sections couldn't be generated. `failed` if nothing was generated; start a new draft to retry.",
+            "example": "generating"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ]
       },
       "IncidentReviewMarker": {
         "type": "object",
@@ -40121,7 +40160,7 @@
         ],
         "operationId": "listEventOrchestrationFeatureEnablements",
         "summary": "List Enablements for an Event Orchestration",
-        "description": "List all feature enablement settings for an Event Orchestration. Currently, only the `aiops` enablement is supported.\n\nFor any account with the AIOps product addon, every Event Orchestration will have AIOps features enabled by default.\n\n**Warning conditions**:\n- If the account is not entitled to use AIOps features, a warning will be returned alongside the enablement data.\n\nFor PDRP customers, this feature is branded **Signal Intelligence** in the PagerDuty product UI. The API field names and values (e.g. `aiops`) are unchanged.\n\nScoped OAuth requires: `event_orchestrations.read`\n",
+        "description": "List all feature enablement settings for an Event Orchestration. Currently, only the `aiops` enablement is supported.\n\nFor any account with the AIOps addon, every new Event Orchestration will have AIOps enabled by default. For all PD Reliability Platform (PDRP) accounts, every new Event Orchestration will have Signal Intelligence disabled by default.\n\n**Warning conditions**:\n- If the account is not entitled to use AIOps features, a warning will be returned alongside the enablement data.\n\nFor PDRP customers, this feature is branded **Signal Intelligence** in the PagerDuty product UI. The API field names and values (e.g. `aiops`) are unchanged.\n\nScoped OAuth requires: `event_orchestrations.read`\n",
         "parameters": [
           {
             "$ref": "#/components/parameters/header_Accept"
@@ -48496,6 +48535,264 @@
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
+          }
+        }
+      }
+    },
+    "/incidents/{id}/review/ai_draft": {
+      "description": "Start an AI draft of a Post-Incident Review.",
+      "post": {
+        "x-pd-requires-scope": "incident_reviews.write",
+        "tags": [
+          "Post-Incident Reviews"
+        ],
+        "operationId": "createIncidentReviewAiDraft",
+        "description": "Start an AI draft of the Post-Incident Review for the specified Incident, creating the Post-Incident Review first if it doesn't exist. The draft fills the AI-enabled sections of the template. Where version history is available, a version of the existing Post-Incident Review is saved first, so earlier content can be restored.\n\nThe request returns once the Incident's events are imported and generation has started. This can take up to a minute for a Post-Incident Review that hasn't been imported before. Poll the draft at the `Location` header until its `status` is `completed` or `failed`, waiting the `Retry-After` seconds between polls.\n\nOnly one draft runs on a Post-Incident Review at a time. A request made while one is running, including a retry after a timeout, returns `409` with a `Location` header pointing at the running draft.\n\nScoped OAuth requires: `incident_reviews.write`\n",
+        "summary": "Start an AI draft",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/header_Accept"
+          },
+          {
+            "$ref": "#/components/parameters/header_Content-Type"
+          },
+          {
+            "$ref": "#/components/parameters/id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "template_id": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "The ID of a published Post-Incident Review template to draft against. The Post-Incident Review then follows this template. Omit it to use the account's default template, even when the Post-Incident Review follows a different one; to keep its current template, pass the `template_id` from the Post-Incident Review."
+                  }
+                }
+              },
+              "examples": {
+                "request": {
+                  "summary": "Request Example",
+                  "value": {
+                    "template_id": "AGOBAMKTT5Z3RO7CR7T2ZGSMJA"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "The draft has started.",
+            "headers": {
+              "Location": {
+                "description": "The path of the draft, to poll with `GET /incidents/{id}/review/ai_draft/{draft_id}`.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "The number of seconds to wait before polling.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ai_draft": {
+                      "$ref": "#/components/schemas/IncidentReviewAiDraft"
+                    }
+                  },
+                  "required": [
+                    "ai_draft"
+                  ]
+                },
+                "examples": {
+                  "response": {
+                    "summary": "Response Example",
+                    "value": {
+                      "ai_draft": {
+                        "id": "AGRD5LLKJV3MJO7ASTIZ6UUUMD",
+                        "status": "generating"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The template has no AI-enabled sections, its prompt was rejected, `template_id` is malformed or names an unpublished template, or the credential is account-scoped and has no associated user.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "The token lacks the required scope, the account isn't entitled to AI drafts, or the caller can read the Post-Incident Review but not change it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "description": "A draft is already running on the Post-Incident Review (`DRAFT_IN_PROGRESS`). Poll it at the `Location` header, and start another once it finishes if needed. Also returned when the Post-Incident Review is completed (`REVIEW_COMPLETED`) and must be reopened before it can be changed.",
+            "headers": {
+              "Location": {
+                "description": "The path of the running draft. Absent if it finished while the request was handled.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "The number of seconds to wait before polling or retrying.",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "502": {
+            "description": "The AI generation service is unavailable. Nothing was started; retry later.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A version of the Post-Incident Review could not be saved before drafting, so its content was not changed, or access to the Post-Incident Review could not be checked. Safe to retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "The Incident's events took too long to import, so no draft was started. Safe to retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/incidents/{id}/review/ai_draft/{draft_id}": {
+      "description": "Get an AI draft of a Post-Incident Review.",
+      "get": {
+        "x-pd-requires-scope": "incident_reviews.read",
+        "tags": [
+          "Post-Incident Reviews"
+        ],
+        "operationId": "getIncidentReviewAiDraft",
+        "description": "Get the status of an AI draft started by `POST /incidents/{id}/review/ai_draft`. Get the Post-Incident Review to read the drafted content once it's `completed`.\n\nReturns `404` when the Incident has no Post-Incident Review, the draft isn't on it, or the caller can't see it.\n\nScoped OAuth requires: `incident_reviews.read`\n",
+        "summary": "Get an AI draft",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/header_Accept"
+          },
+          {
+            "$ref": "#/components/parameters/header_Content-Type"
+          },
+          {
+            "$ref": "#/components/parameters/id"
+          },
+          {
+            "$ref": "#/components/parameters/incident_review_ai_draft_id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The draft.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ai_draft": {
+                      "$ref": "#/components/schemas/IncidentReviewAiDraft"
+                    }
+                  },
+                  "required": [
+                    "ai_draft"
+                  ]
+                },
+                "examples": {
+                  "response": {
+                    "summary": "Response Example",
+                    "value": {
+                      "ai_draft": {
+                        "id": "AGRD5LLKJV3MJO7ASTIZ6UUUMD",
+                        "status": "completed"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ArgumentError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "503": {
+            "description": "Access to the Post-Incident Review could not be checked. Safe to retry.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           }
         }
       }
@@ -57790,7 +58087,7 @@
           "Services"
         ],
         "operationId": "createService",
-        "description": "Create a new service.\n\nIf `status` is included in the request, it must have a value of `active` when creating a new service. If a different status is required, make a second request to update the service.\n\nA service may represent an application, component, or team you wish to open incidents against.\n\nThere is a limit of 25,000 services per account. If the limit is reached, the API will respond with an error. There is also a limit of 100,000 open Incidents per Service. If the limit is reached and `auto_resolve_timeout` is disabled (set to 0 or null), the `auto_resolve_timeout` property will automatically be set to  84600 (1 day).\n\nFor more information see the [API Concepts Document](../../api-reference/a47605517c19a-api-concepts#services)\n\nScoped OAuth requires: `services.write`\n",
+        "description": "Create a new service.\n\nIf `status` is included in the request, it must have a value of `active` when creating a new service. If a different status is required, make a second request to update the service.\n\nA service may represent an application, component, or team you wish to open incidents against.\n\nThere is a limit of 25,000 services per account. If the limit is reached, the API will respond with an error. There is also a limit of 100,000 open Incidents per Service. If the limit is reached and `auto_resolve_timeout` is disabled (set to 0 or null), the `auto_resolve_timeout` property will automatically be set to  84600 (1 day).\n\nFor all PD Reliability Platform (PDRP) accounts, every new service will have Signal Intelligence disabled by default. To enable it, use [Update an Enablement for a Service](../../api-reference/f0fee2913e1b5-update-an-enablement-for-a-service) after you create the service.\n\nFor more information see the [API Concepts Document](../../api-reference/a47605517c19a-api-concepts#services)\n\nScoped OAuth requires: `services.write`\n",
         "summary": "Create a service",
         "parameters": [
           {
@@ -61321,7 +61618,7 @@
         "x-pd-requires-scope": "services.read",
         "operationId": "listServiceFeatureEnablements",
         "summary": "Get Enablements for a Service",
-        "description": "List all feature enablement settings for a service. Currently, only the `aiops` enablement is supported.\n\nFor any account with the AIOps product addon, every service will have AIOps features enabled by default.\n\n**Warning conditions**:\n- If the account is not entitled to use AIOps features, a warning will be returned alongside the enablement data.\n\nFor PDRP customers, this feature is branded **Signal Intelligence** in the PagerDuty product UI. The API field names and values (e.g. `aiops`) are unchanged.\n\nScoped OAuth requires: `services.read`\n",
+        "description": "List all feature enablement settings for a service. Currently, only the `aiops` enablement is supported.\n\nFor any account with the AIOps addon, every new service will have AIOps enabled by default. For all PD Reliability Platform (PDRP) accounts, every new service will have Signal Intelligence disabled by default.\n\n**Warning conditions**:\n- If the account is not entitled to use AIOps features, a warning will be returned alongside the enablement data.\n\nFor PDRP customers, this feature is branded **Signal Intelligence** in the PagerDuty product UI. The API field names and values (e.g. `aiops`) are unchanged.\n\nScoped OAuth requires: `services.read`\n",
         "parameters": [
           {
             "$ref": "#/components/parameters/id"

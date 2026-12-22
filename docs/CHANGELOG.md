@@ -2,6 +2,12 @@
 
 PagerDuty aims to have no breaking changes to its API. We do fix bugs and add new functionality continuously. This document serves as a reference for any bug fixes or additions to our API.
 
+### 2026-12-21
+- Documented that new services on PD Reliability Platform (PDRP) accounts have Signal Intelligence disabled by default, on `POST /services` and `GET /services/{id}/enablements`. Documented the same default for new Event Orchestrations on `GET /event_orchestrations/{id}/enablements`.
+
+### 2026-12-14
+- Added `POST /incidents/{id}/review/ai_draft` to start an AI draft of a Post-Incident Review, and `GET /incidents/{id}/review/ai_draft/{draft_id}` to poll it until it is `completed` or `failed`. Only one draft runs on a Post-Incident Review at a time; another request returns `409` with a `Location` header pointing at the running draft
+
 ### 2026-12-11
 - *BREAKING* Post-Incident Review section `content` is now markdown instead of Tiptap editor JSON, on `GET`, `POST`, and `PUT /incidents/{id}/review`
 - Added the optional `warnings` array to the responses of `POST` and `PUT /incidents/{id}/review`. A `CONTENT_CONVERSION_UNAVAILABLE` warning means the change was saved but section content could not be converted to markdown, so that section's `content` and every later section's `content` are `null`; get the Post-Incident Review to read it
